@@ -1,0 +1,130 @@
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local SpawnPosition = CFrame.new(-50, 211395, 50)
+local UsersData = workspace:WaitForChild("UserData",30)
+local SpawnRE = game:GetService("ReplicatedStorage"):WaitForChild("Connections",30):WaitForChild("Spawn",30)
+local SpawnIndex = 2
+local TeleportPos = CFrame.new(-149, 211, -739)
+
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
+local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"))()
+
+local Window = Fluent:CreateWindow({
+    Title = "One Piece : Mythical",
+    SubTitle = "by Meowy",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(580, 460),
+    Acrylic = true,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+local Tabs = {
+    Main = Window:AddTab({ Title = "Main", Icon = "" }),
+    Settings = Window:AddTab({ Title = "Settings", Icon = "settings" })
+}
+
+local RunningEnvirontment = true
+local Method = "Move"
+local Auto = false
+local Debug = false
+
+-- GUI
+do
+    Tabs.Main:AddDropdown("MethodDropdown", {
+        Title = "Select Methods",
+        Values = {"Move","Teleport"},
+        Multi = false,
+        Default = "Move",
+        Callback = (function(val)
+            Method = val
+        end),
+    })
+    Tabs.Main:AddToggle("Auto", {
+        Title = "Auto",
+        Default = false,
+        Callback = (function(val)
+            Auto = val
+        end)
+    })
+end
+-- Work
+do
+    local PlayerData = UsersData:WaitForChild("User_"..Player.UserId,60)
+    local Data = PlayerData:WaitForChild("Data",30)
+    local SpawnNumber = Data:WaitForChild("SpawnNumber",30)
+    local PlayerGui = Player:WaitForChild("PlayerGui",30)
+    local LoadGUI;
+    local LoadFrame;
+    local Humanoid;
+    local SpawnButton = 
+
+    task.defer(function()
+        while RunningEnvirontment do
+            if Auto and Character then
+                Humanoid = (Humanoid and Humanoid.Parent == Character and Humanoid) or Character:FindFirstChild("Humanoid")
+                LoadGUI = (LoadGUI and LoadGUI.Parent == PlayerGui and LoadGUI) or PlayerGui:FindFirstChild("Load")
+                LoadFrame = (LoadFrame and LoadFrame.Parent == LoadGUI and LoadFrame) or LoadGUI and LoadGUI:FindFirstChild("Frame")
+                if Humanoid then
+                    xpcall(function()
+                        if (Character:GetPivot().Position - SpawnPosition.Position).Magnitude <= 500 then
+                            if LoadFrame.Visible == true then
+                                local SpawnButton = LoadFrame:FindFirstChild("Load")
+                                SpawnNumber.Value = SpawnIndex
+                                if SpawnButton then
+                                    firesignal(SpawnButton.MouseButton1Click)
+                                end
+                            end
+                        else
+                            if Method == "Move" then
+                                Humanoid:MoveTo(TeleportPos.Position)
+                            elseif Method == "Teleport" then
+                                Character:PivotTo(TeleportPos)
+                            end
+                        end
+                    end,function(...)
+                        if Debug then
+                            warn(...)
+                        end
+                    end)
+                end
+            end
+            task.wait()
+        end
+    end)
+    task.defer(function()
+        Player.CharacterAdded:Connect(function(char)
+            Character = char
+        end)
+    end)
+end
+
+Window.Root.Destroying:Once(function()
+    RunningEnvirontment = false
+end)
+
+SaveManager:SetLibrary(Fluent)
+InterfaceManager:SetLibrary(Fluent)
+
+SaveManager:IgnoreThemeSettings()
+
+SaveManager:SetIgnoreIndexes({})
+
+InterfaceManager:SetFolder("FluentScriptHub")
+SaveManager:SetFolder("FluentScriptHub/"..game.GameId)
+
+InterfaceManager:BuildInterfaceSection(Tabs.Settings)
+SaveManager:BuildConfigSection(Tabs.Settings)
+
+
+Window:SelectTab(1)
+
+Fluent:Notify({
+    Title = "Fluent",
+    Content = "The script has been loaded.",
+    Duration = 8
+})
+
+SaveManager:LoadAutoloadConfig()
